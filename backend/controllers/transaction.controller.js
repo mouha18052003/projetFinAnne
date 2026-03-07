@@ -1,56 +1,73 @@
 import Transaction from '../models/transaction.model.js';
 import transactionService from '../services/transaction.service.js';
+import { notarizeTransaction } from '../services/blockchain.service.js';
 
 /**
  * Effectuer un dépôt (DEPOSIT)
  */
-export const deposit = async (req, res) => { // ✅ Ajout de export
+export const deposit = async (req, res) => {
   const { accountId, amount } = req.body;
-  
   if (!accountId || typeof amount !== 'number' || amount <= 0) {
-    return res.status(400).json({ message: 'Un ID de compte et un montant positif sont requis' });
+    return res.status(400).json({ message: 'Données invalides' });
   }
 
   try {
     const tx = await transactionService.performDeposit({ accountId, amount, user: req.user });
+    
+    // NOTARISATION : Enregistrement sur la blockchain
+    notarizeTransaction(tx._id.toString(), tx.amount, tx.type).then(async (hash) => {
+      if (hash) {
+        tx.blockchainHash = hash;
+        await tx.save();
+      }
+    });
+
     return res.status(201).json(tx);
   } catch (err) {
     return res.status(400).json({ message: err.message });
   }
 };
 
-/**
- * Effectuer un retrait (WITHDRAW)
- */
-export const withdraw = async (req, res) => { // ✅ Ajout de export
+export const withdraw = async (req, res) => {
   const { accountId, amount } = req.body;
-  
   if (!accountId || typeof amount !== 'number' || amount <= 0) {
-    return res.status(400).json({ message: 'Un ID de compte et un montant positif sont requis' });
+    return res.status(400).json({ message: 'Données invalides' });
   }
 
   try {
     const tx = await transactionService.performWithdraw({ accountId, amount, user: req.user });
+
+    // NOTARISATION
+    notarizeTransaction(tx._id.toString(), tx.amount, tx.type).then(async (hash) => {
+      if (hash) {
+        tx.blockchainHash = hash;
+        await tx.save();
+      }
+    });
+
     return res.status(201).json(tx);
   } catch (err) {
     return res.status(400).json({ message: err.message });
   }
 };
 
-/**
- * Effectuer un virement (TRANSFER)
- */
-export const transfer = async (req, res) => { // ✅ Ajout de export
+export const transfer = async (req, res) => {
   const { fromAccountId, toAccountId, amount } = req.body;
-
-  console.log("Payload reçu par le serveur:", req.body);
-  
   if (!fromAccountId || !toAccountId || typeof amount !== 'number' || amount <= 0) {
-    return res.status(400).json({ message: 'Les comptes source/destination et un montant positif sont requis' });
+    return res.status(400).json({ message: 'Données invalides' });
   }
 
   try {
     const tx = await transactionService.performTransfer({ fromAccountId, toAccountId, amount, user: req.user });
+
+    // NOTARISATION
+    notarizeTransaction(tx._id.toString(), tx.amount, tx.type).then(async (hash) => {
+      if (hash) {
+        tx.blockchainHash = hash;
+        await tx.save();
+      }
+    });
+
     return res.status(201).json(tx);
   } catch (err) {
     return res.status(400).json({ message: err.message });
@@ -94,6 +111,7 @@ export const listTransactions = async (req, res) => { // ✅ Ajout de export
   } catch (err) {
     return res.status(500).json({ message: 'Erreur lors de la récupération des transactions', error: err.message });
   }
+
 };
 
 // ❌ On supprime l'export default

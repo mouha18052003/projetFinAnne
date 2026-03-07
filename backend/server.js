@@ -2,12 +2,23 @@ import 'dotenv/config';
 import http from 'http';
 import app from './app.js'; 
 import connectDB from './config/db.js'; 
+import { connectSQL } from './config/sqlServer.js'; 
+import { runAllETL, startETLCron } from './etl/etl.js';
 
 const PORT = process.env.PORT || 5000;
 
 (async () => {
   // Connexion à la base de données (Logique préservée)
   await connectDB();
+
+  //connection a sqlServer
+  await connectSQL();
+
+   // ← AJOUT : Premier ETL au démarrage
+  await runAllETL();
+
+  // ← AJOUT : Puis automatique toutes les 10 min
+  startETLCron();
 
   // Création du serveur HTTP avec l'instance Express (Logique préservée)
   const server = http.createServer(app);

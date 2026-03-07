@@ -4,7 +4,6 @@ const transactionSchema = new mongoose.Schema(
   {
     type: { 
       type: String, 
-      // Harmonisation pour accepter les formats admin/agent
       enum: ['DEPOSIT', 'WITHDRAW', 'TRANSFER', 'Dépôt', 'Retrait', 'Transfert'], 
       required: true 
     },
@@ -12,19 +11,19 @@ const transactionSchema = new mongoose.Schema(
     fromAccountId: { 
       type: mongoose.Schema.Types.ObjectId, 
       ref: 'Account',
-      // Requis seulement pour Transfert et Retrait
       required: function() { return this.type !== 'Dépôt' && this.type !== 'DEPOSIT'; } 
     },
     toAccountId: { 
       type: mongoose.Schema.Types.ObjectId, 
       ref: 'Account' 
     },
-    // On garde createdBy pour correspondre à votre schéma existant
     createdBy: { 
       type: mongoose.Schema.Types.ObjectId, 
       ref: 'User', 
       required: true 
     },
+    // Stockage du hash de la transaction Polygon
+    blockchainHash: { type: String, default: null },
   },
   { timestamps: true }
 );
